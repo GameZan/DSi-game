@@ -1,0 +1,38 @@
+name: Build NDS ROM
+
+on:
+  push:
+    branches: [ "**" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Compile Pomni Panic Intro
+    runs-on: ubuntu-latest
+    container:
+      image: devkitpro/devkitarm:latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install NDS libraries (libnds / nds-dev)
+        run: |
+          dkp-pacman -Syu --noconfirm
+          dkp-pacman -S --noconfirm nds-dev
+
+      - name: Set devkitPro environment
+        run: |
+          echo "DEVKITPRO=/opt/devkitpro" >> $GITHUB_ENV
+          echo "DEVKITARM=/opt/devkitpro/devkitARM" >> $GITHUB_ENV
+          echo "PATH=/opt/devkitpro/tools/bin:/opt/devkitpro/devkitARM/bin:$PATH" >> $GITHUB_ENV
+
+      - name: Build .nds ROM
+        run: make
+
+      - name: Upload ROM as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pomni-panic-intro-nds
+          path: "*.nds"
+          if-no-files-found: error
